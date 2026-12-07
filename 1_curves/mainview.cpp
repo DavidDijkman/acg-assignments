@@ -62,6 +62,9 @@ void MainView::initializeGL() {
 
   // initialize renderers here with the current context
   cnr.init(functions, &settings);
+  crend.init(functions, &settings);
+
+  glInitialized = true;  
 
   // load preset curve net
   subCurve.presetNet(0);
@@ -85,7 +88,9 @@ void MainView::updateUniforms() {
  * subdivision curve renderers.
  */
 void MainView::updateBuffers() {
+  if (!glInitialized) return; 
   cnr.updateBuffers(subCurve);
+  crend.updateBuffers(subCurve);
 
   update();
 }
@@ -106,8 +111,19 @@ void MainView::paintGL() {
   }
 
   if (settings.showSubdivisionCurve) {
-    // TODO: draw the curve with your renderer
+    // TODO: draw the curve with your renderer [DONE]
+    crend.draw();
   }
+}
+
+void MainView::setUseGPU(bool useGPU)   { settings.useGPU = useGPU; updateBuffers(); }
+void MainView::setDegree(int degree)    { settings.degree = degree; updateBuffers(); }
+void MainView::setLevel(int level)      { settings.level = level;   updateBuffers(); }
+void MainView::setShowCurvature(bool s) { settings.showCurvature = s; updateBuffers(); }
+void MainView::setMask(const QString& stringMask) { subCurve.setMask(stringMask); updateBuffers(); }
+
+void MainView::updateInfRange() {
+  crend.setInfluenceRange(subCurve.influencedRange(settings.selectedPoint, settings.level));
 }
 
 /**
@@ -156,6 +172,7 @@ void MainView::mousePressEvent(QMouseEvent *event) {
       }
       // Select control point
       settings.selectedPoint = subCurve.findClosest(scenePos, maxDist);
+      updateInfRange();
       update();
       break;
     }

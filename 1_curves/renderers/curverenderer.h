@@ -16,6 +16,8 @@ class CurveRenderer : public Renderer {
   ~CurveRenderer() override;
   void updateBuffers(SubdivisionCurve& sc);
   void draw();
+  void drawCPU();
+  inline void setInfluenceRange(QPair<int, int> range) { infRange = range; }
 
  protected:
   void initShaders() override;
@@ -24,6 +26,8 @@ class CurveRenderer : public Renderer {
  private:
   GLuint vao, vbo;
   int vboSize;
+  int curveCount;
+  QPair<int,int> infRange;
 };
 
 #endif  // CURVE_RENDERER_H

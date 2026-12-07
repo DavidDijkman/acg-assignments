@@ -3,5 +3,9 @@
         <file>shaders/flat.frag</file>
         <file>shaders/flat.vert</file>
         <file>shaders/curvature.geom</file>
+        <file>shaders/quadratics.tecs</file>
+        <file>shaders/quadratics.tese</file>
+        <file>shaders/cubics.tecs</file>
+        <file>shaders/cubics.tese</file>
     </qresource>
 </RCC>

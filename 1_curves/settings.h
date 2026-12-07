@@ -12,6 +12,11 @@ typedef struct Settings {
   bool showSubdivisionCurve = false;
   int selectedPoint = -1;
 
+  bool useGPU = true;
+  int degree = 3;
+  int level = 3;
+  bool showCurvature = false;
+
   ShaderType currentShader = ShaderType::FLAT;
 
 } Settings;

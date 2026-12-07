@@ -22,7 +22,10 @@ class MainWindow : public QMainWindow {
   void on_subdivCurveCheckBox_toggled(bool checked);
   void on_netPresets_currentIndexChanged(int index);
   void on_subdivMask_returnPressed();
-  void on_subdivSteps_valueChanged(int numSteps);
+  void on_subdivLevel_valueChanged(int numSteps);
+  void on_subdivDegree_valueChanged(int degree);
+  void on_curvatureCheckBox_toggled(bool checked);
+  void on_cpuCheckBox_toggled(bool checked);
 
  private:
   Ui::MainWindow *ui;

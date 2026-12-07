@@ -9,6 +9,7 @@
 #include <QVector2D>
 
 #include "renderers/curvenetrenderer.h"
+#include "renderers/curverenderer.h"
 #include "subdivisioncurve.h"
 
 /**
@@ -21,6 +22,14 @@ class MainView : public QOpenGLWidget, protected QOpenGLFunctions_4_1_Core {
  public:
   MainView(QWidget *parent = nullptr);
   ~MainView() override;
+
+  void setUseGPU(bool useGPU);
+  void setDegree(int degree);          // 2 or 3 (GPU mode)
+  void setLevel(int level);            // tess level / subdivision steps
+  void setShowCurvature(bool show);
+  void setMask(const QString& stringMask);
+
+  void updateInfRange();
 
  protected:
   void initializeGL() override;
@@ -35,12 +44,15 @@ class MainView : public QOpenGLWidget, protected QOpenGLFunctions_4_1_Core {
   void keyPressEvent(QKeyEvent *event) override;
 
  private:
+  bool glInitialized = false;
+
   QOpenGLDebugLogger *debugLogger;
   bool updateUniformsRequired;
   void updateUniforms();
 
   // add some renderers here
   CurveNetRenderer cnr;
+  CurveRenderer crend;
 
   // we make mainwindow a friend so it can access the subcurve and settings
   friend class MainWindow;

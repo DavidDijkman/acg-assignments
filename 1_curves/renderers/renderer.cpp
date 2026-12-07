@@ -44,3 +44,25 @@ QOpenGLShaderProgram* Renderer::constructDefaultShader(
   shader->link();
   return shader;
 }
+
+QOpenGLShaderProgram* Renderer::constructTessellationShader(
+    const QString& name) const {
+
+    QString pathVert = ":/shaders/flat.vert";
+    QString pathTesc = ":/shaders/" + name + ".tecs";
+    QString pathTese = ":/shaders/" + name + ".tese";
+    QString pathFrag = ":/shaders/flat.frag";
+
+    QOpenGLShaderProgram* shader = new QOpenGLShaderProgram();
+
+    shader->addShaderFromSourceFile(QOpenGLShader::Vertex, pathVert);
+    shader->addShaderFromSourceFile(QOpenGLShader::TessellationControl, pathTesc);
+    shader->addShaderFromSourceFile(QOpenGLShader::TessellationEvaluation, pathTese);
+    shader->addShaderFromSourceFile(QOpenGLShader::Fragment, pathFrag);
+
+    if (!shader->link()) {
+        qDebug() << "Shader linking failed:" << shader->log();
+    }
+
+    return shader;
+}

@@ -23,6 +23,8 @@ class Renderer {
   virtual void initShaders() = 0;
   virtual void initBuffers() = 0;
   QOpenGLShaderProgram *constructDefaultShader(const QString &name) const;
+  QOpenGLShaderProgram *constructTessellationShader(
+    const QString& name) const;
 
   QMap<ShaderType, QOpenGLShaderProgram *> shaders;
   QOpenGLFunctions_4_1_Core *gl;

@@ -6,7 +6,9 @@
 /**
  * @brief SubdivisionCurve::SubdivisionCurve Creates a new subdivision curve.
  */
-SubdivisionCurve::SubdivisionCurve() {}
+SubdivisionCurve::SubdivisionCurve() {
+  setMask("1 3 3 1");
+}
 
 /**
  * @brief SubdivisionCurve::presetNet Constructs a control net preset based on a
@@ -150,4 +152,60 @@ int SubdivisionCurve::findClosest(const QVector2D& p, const float maxDist) {
   }
 
   return ptIndex;
+}
+
+/**
+ * @brief applies a single subdivision step by applying the subdivision mask.
+ * @param P poits to subdivide
+ */
+QVector<QVector2D> SubdivisionCurve::subdivideOnce(const QVector<QVector2D>& P) {
+  const int n = P.size();
+  int sum = 0; 
+  for (int w : subdivMask) sum += w;
+
+  const float norm = 2.0f / sum;
+  const int c = (subdivMask.size() - 1) / 2; // mask center
+  const int u = 2 * n - 1;                   // length of the upsampled sequence
+  const int first = subdivMask.size() - 1 - c;      // window starts at u[0]
+  const int last  = u - 1 - c;               // window ends at u[u-1]
+
+  QVector<QVector2D> out;
+  for (int j = first; j <= last; ++j) {
+    QVector2D acc(0, 0);
+    for (int i = 0; i < subdivMask.size(); ++i) {
+      int k = j + c - i;            // always in [0, u-1] here
+      if (k % 2) continue;          // odd entries are zero
+      acc += subdivMask[i] * norm * P[k / 2];
+    }
+    out.append(acc);
+  }
+  return out;                       // 2n - L points (empty if n is too small)
+}
+
+/**
+ * @brief Recursively applies subdivision.
+ * @param P poits to subdivide
+ * @param levels how many times to subdivide
+ */
+QVector<QVector2D> SubdivisionCurve::subdivide(QVector<QVector2D> P, int levels) {
+  while (levels-- > 0 && !P.isEmpty()) P = subdivideOnce(P);
+  return P;
+}
+
+/**
+ * @brief Computes the range of points affected by the selected control point.
+ * @param idx the control point in question
+ * @param levels level of subdivision
+ */
+QPair<int,int> SubdivisionCurve::influencedRange(int idx, int levels) const {
+  const int L = subdivMask.size();
+  int n = netCoords.size();
+  int lo = idx, hi = idx;
+  for (int l = 0; l < levels; ++l) {
+    n = 2 * n - L;                       // size of this step's output
+    lo = qMax(0, 2 * lo - L + 1);        // affected points
+    hi = qMin(n - 1, 2 * hi);        
+  }
+  if (n <= 0 || lo > hi) return {0, -1};  // empty
+  return {lo, hi};
 }
