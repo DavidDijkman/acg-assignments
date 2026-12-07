@@ -4,18 +4,22 @@ This visualization implements spline subdivision on both CPU and GPU.
 
 # Running instructions
 
-build the program using the 'CMakeLists.txt'
-run ./build/SubdivCurves
+build the program using the 'CMakeLists.txt'. 
+
+run
+```
+./build/SubdivCurves
+```
 
 # Screenshots
-
-Highlighting for affected part of curve for cpu subdivision.
-
-<img width="1848" height="1030" alt="Screenshot from 2026-12-07 14-19-31" src="https://github.com/user-attachments/assets/5273bc18-0c5e-4fe0-bb15-d7c2878062ea" />
 
 Curvature visualization
 
 <img width="1848" height="1030" alt="Screenshot from 2026-12-07 14-18-46" src="https://github.com/user-attachments/assets/08e9eb88-e27f-4e6d-8382-73aa07076b35" />
+
+Highlighting for affected part of curve for cpu subdivision. Using alternative mask.
+
+<img width="1848" height="1030" alt="Screenshot from 2026-12-07 14-19-31" src="https://github.com/user-attachments/assets/5273bc18-0c5e-4fe0-bb15-d7c2878062ea" />
 
 GPU tesselation for cubic B-splines
 
