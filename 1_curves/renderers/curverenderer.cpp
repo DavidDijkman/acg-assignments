@@ -109,6 +109,11 @@ void CurveRenderer::draw() {
   gl->glBindVertexArray(0);
 }
 
+/**
+ * @brief CurveRenderer::draw Draws the subdivision curve on the CPU,
+ * adds curvature if necessary, and highlights the section of the curve affected
+ * by the selected control point.
+ */
 void CurveRenderer::drawCPU() {
 
   if (settings->showCurvature) {
