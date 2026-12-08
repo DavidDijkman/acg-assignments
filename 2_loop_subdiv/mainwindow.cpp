@@ -70,3 +70,24 @@ void MainWindow::on_SubdivSteps_valueChanged(int value) {
   ui->MainDisplay->updateBuffers(meshes[value]);
   delete subdivider;
 }
+
+void MainWindow::on_isophotesCheckBox_toggled(bool checked)
+{
+  ui->MainDisplay->settings.showIsophotes = checked;
+  ui->MainDisplay->settings.uniformUpdateRequired = true;
+  ui->MainDisplay->update();
+}
+
+void MainWindow::on_isophotesFrequency_valueChanged(int value)
+{
+  ui->MainDisplay->settings.isophoteFreq = value;
+  ui->MainDisplay->settings.uniformUpdateRequired = true;
+  ui->MainDisplay->update();
+}
+
+void MainWindow::on_viewFixedCheckBox_toggled(bool checked)
+{
+  ui->MainDisplay->settings.isophoteViewFixed = checked;
+  ui->MainDisplay->settings.uniformUpdateRequired = true;
+  ui->MainDisplay->update();
+}

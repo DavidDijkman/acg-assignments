@@ -15,6 +15,11 @@ const float matAmbientCoeff = 0.2;
 const float matDiffuseCoeff = 0.6;
 const float matSpecularCoeff = 0.5;
 
+uniform float isophoteFreq = 10.0;
+uniform bool showIsophotes = false;
+uniform bool isophoteViewFixed = false;
+uniform mat4 modelviewmatrix;
+
 // Basic phong shading
 vec3 phongShading(vec3 matCol, vec3 coords, vec3 normal) {
   vec3 surfToLight = normalize(lightPos - coords);
@@ -40,6 +45,21 @@ vec3 phongShading(vec3 matCol, vec3 coords, vec3 normal) {
 
 void main() {
   vec3 matcolour = vec3(0.53, 0.80, 0.87);
+  if (showIsophotes) {
+      vec3 V;
+    if (isophoteViewFixed) {
+      // A fixed direction in object space, carried along with the model into eye space.
+      // N . V is then the same on a given surface point, whatever the camera or rotation.
+      V = normalize(mat3(modelviewmatrix) * vec3(0.0, 0.0, 1.0));
+    } else {
+      // Per-fragment view vector: the stripes move over the surface when the view changes.
+      V = normalize(camerapos - vertcoords_fs);
+    }
+
+    bool b = sin(isophoteFreq * dot(normalize(vertnormal_fs), V)) > 0.0;
+    matcolour = vec3(b ? 1.0 : 0.0);
+  }
+
   vec3 col =
       phongShading(matcolour, vertcoords_fs, vertnormal_fs);
   fColor = vec4(col, 1.0);

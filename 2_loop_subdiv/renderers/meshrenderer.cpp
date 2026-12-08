@@ -90,6 +90,10 @@ void MeshRenderer::updateUniforms() {
                          settings->projectionMatrix.data());
   gl->glUniformMatrix3fv(uniNormalMatrix, 1, false,
                          settings->normalMatrix.data());
+
+  shader->setUniformValue("showIsophotes", settings->showIsophotes);    // add uniforms for isophotes
+  shader->setUniformValue("isophoteFreq", float(settings->isophoteFreq));
+  shader->setUniformValue("isophoteViewFixed", settings->isophoteViewFixed);
 }
 
 /**

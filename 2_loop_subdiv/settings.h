@@ -18,6 +18,9 @@ typedef struct Settings {
   float rotAngle = 0.0f;
 
   bool uniformUpdateRequired = true;
+  bool showIsophotes = false;
+  int isophoteFreq = 10;
+  bool isophoteViewFixed = false;
 
   ShaderType currentShader = ShaderType::PHONG;
 

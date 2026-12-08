@@ -25,6 +25,9 @@ class MainWindow : public QMainWindow {
   void on_LoadOBJ_pressed();
   void on_MeshPresetComboBox_currentTextChanged(const QString &meshName);
   void on_SubdivSteps_valueChanged(int value);
+  void on_isophotesCheckBox_toggled(bool checked);
+  void on_isophotesFrequency_valueChanged(int value);
+  void on_viewFixedCheckBox_toggled(bool checked);
 
  private:
   void importOBJ(const QString &fileName);

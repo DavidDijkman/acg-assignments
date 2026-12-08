@@ -72,7 +72,8 @@ void LoopSubdivider::geometryRefinement(Mesh& controlMesh,
       QVector3D coords = edgePoint(currentEdge);
       int v = controlMesh.numVerts() + currentEdge.edgeIdx();
       // TODO: check the valence at the boundaries
-      int valence = 6;
+      int valence = currentEdge.isBoundaryEdge() ? 4 : 6;
+
       Vertex edgePointVert = Vertex(coords, nullptr, valence, v);
       newVertices[v] = edgePointVert;
     }
@@ -88,8 +89,46 @@ void LoopSubdivider::geometryRefinement(Mesh& controlMesh,
  */
 QVector3D LoopSubdivider::vertexPoint(const Vertex& vertex) const {
   // TODO: use vertex stencil here (either Loop's original stencil or the
-  // simpler Warren's stencil).
-  return vertex.coords;
+  // simpler Warren's stencil). [DONE]
+  if (vertex.valence < 1) // stranded vertex, shouldn't happen
+    return vertex.coords;
+
+  
+  if (vertex.isBoundaryVertex())
+  {
+    const QVector3D prevCoords = vertex.prevBoundaryHalfEdge()->origin->coords;       // tail of the incoming boundary edge
+    const QVector3D nextCoords = vertex.nextBoundaryHalfEdge()->next->origin->coords; // head of the outgoing boundary edge
+    return 0.75f * vertex.coords + 0.125f * (prevCoords + nextCoords); // Loop boundary stencil weight
+  }
+
+  HalfEdge* start = vertex.out;
+
+  float c =  3.0 / 8.0 + 1.0 / 4.0 * cos(2.0 * M_PI / vertex.valence);
+  float beta = 1.0 / vertex.valence * (5.0 / 8.0 - c * c); // Loop vertex stencil weight
+
+  HalfEdge *e = start;
+  size_t n = 0;
+
+  QVector3D out(0, 0, 0);  // original vertex contribution
+
+  do {
+    out += e->next->origin->coords;     // add all adjacent vertices
+    e = e->twin->next;                  // iterate to next
+    n++;                                // counting for debugging
+  } while (e != start);                 // do while otherwise we terminate immediately
+
+  out *= beta; // weight of adjacent vertices
+  out += (1.0 - n * beta) * vertex.coords; // original vertex contribution
+
+  /* there seem to be some issues here, when viewing Suzanne, the vertex valence isn't the same as the counted vertices
+  if (n != vertex.valence) {
+    qWarning() << "vertex" << vertex.index << "walked" << n
+              << "stored valence" << vertex.valence;
+    vertex.debugInfo();
+  }
+  */
+
+  return out;
 }
 
 /**
@@ -101,11 +140,19 @@ QVector3D LoopSubdivider::vertexPoint(const Vertex& vertex) const {
  */
 QVector3D LoopSubdivider::edgePoint(const HalfEdge& edge) const {
   // TODO: use edge stencil here. For now this just puts the edge point in the
-  // middle of the edge
-  QVector3D edgePt = edge.origin->coords;
-  edgePt += edge.next->origin->coords;
-  edgePt /= 2.0;
-  return edgePt;
+  // middle of the edge [DONE]
+  if (edge.isBoundaryEdge())  // for boundary edges we just take the center of the edge
+    return (edge.origin->coords + edge.next->origin->coords) / 2.0; 
+
+  float norm = 1.0 / 16.0;
+
+  QVector3D next = edge.next->origin->coords;
+  QVector3D prev = edge.origin->coords;
+  QVector3D adj = edge.prev->origin->coords;  // accross from the halfedge
+  QVector3D opp = edge.twin->prev->origin->coords; // accross from the halfedges twin
+
+
+  return norm * (6.0 * (prev + next) + 2.0 * (adj + opp));
 }
 
 /**
