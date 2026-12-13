@@ -28,6 +28,7 @@ class MainWindow : public QMainWindow {
   void on_isophotesCheckBox_toggled(bool checked);
   void on_isophotesFrequency_valueChanged(int value);
   void on_viewFixedCheckBox_toggled(bool checked);
+  void on_selectmodeCheckBox_toggled(bool checked);
 
  private:
   void importOBJ(const QString &fileName);

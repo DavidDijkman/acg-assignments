@@ -91,3 +91,13 @@ void MainWindow::on_viewFixedCheckBox_toggled(bool checked)
   ui->MainDisplay->settings.uniformUpdateRequired = true;
   ui->MainDisplay->update();
 }
+
+void MainWindow::on_selectmodeCheckBox_toggled(bool checked)
+{
+  ui->MainDisplay->settings.selectionMode = checked ? SelectionMode::Edge : SelectionMode::Vertex;
+  ui->MainDisplay->settings.selectedVertex = -1;
+  ui->MainDisplay->settings.selectedEdge = -1;
+  ui->MainDisplay->markerRenderer.clearVertex();
+  ui->MainDisplay->markerRenderer.clearEdge();
+  ui->MainDisplay->update();
+}

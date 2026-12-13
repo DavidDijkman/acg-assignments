@@ -239,6 +239,13 @@ QCheckBox {
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QCheckBox" name="selectmodeCheckBox">
+            <property name="text">
+             <string>Edge Selection</string>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

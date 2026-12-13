@@ -9,6 +9,7 @@
 
 #include "mesh/mesh.h"
 #include "renderers/meshrenderer.h"
+#include "renderers/markerrenderer.h"
 
 /**
  * @brief The MainView class represents the main view of the UI. It handles and
@@ -45,6 +46,9 @@ class MainView : public QOpenGLWidget, protected QOpenGLFunctions_4_1_Core {
 
   QOpenGLDebugLogger debugLogger;
 
+  void initializeMarker();
+  void meshSelect(QPointF clickPos);
+
   // for mouse interactions:
   float scale;
   QPointF lastPos;
@@ -56,8 +60,14 @@ class MainView : public QOpenGLWidget, protected QOpenGLFunctions_4_1_Core {
   bool hasOldVec = false;
 
   MeshRenderer meshRenderer;
+  MarkerRenderer markerRenderer;
 
   Settings settings;
+
+  // for selecting vertices/edges
+  float clickDist = 10.0F;        // tolerance on distance from actual vertex/edge
+  QVector<QVector3D> pickCoords;
+  QVector<QPair<int, int>> pickEdges;
 
   // we make mainwindow a friend so it can access settings
   friend class MainWindow;

@@ -57,6 +57,7 @@ void MainView::initializeGL() {
 
   // initialize renderers here with the current context
   meshRenderer.init(functions, &settings);
+  markerRenderer.init(functions, &settings);
 }
 
 /**
@@ -98,9 +99,29 @@ void MainView::updateMatrices() {
  */
 void MainView::updateBuffers(Mesh& mesh) {
   mesh.extractAttributes();
+
+  pickCoords.clear();
+  for (const Vertex& v : mesh.getVertices()) pickCoords.append(v.coords);
+
+  // One entry per undirected edge. Same rule as geometryRefinement:
+  // boundary edges have twinIdx() == -1, so they always pass.
+  pickEdges.clear();
+  const QVector<HalfEdge>& hes = mesh.getHalfEdges();
+  for (int h = 0; h < hes.size(); ++h) {
+    if (h > hes[h].twinIdx()) {
+      pickEdges.append({hes[h].origin->index, hes[h].next->origin->index});
+    }
+  }
+
+  settings.selectedVertex = -1;
+  settings.selectedEdge = -1;
+  markerRenderer.clearVertex();
+  markerRenderer.clearEdge();
+
   meshRenderer.updateBuffers(mesh);
   update();
 }
+
 
 /**
  * @brief MainView::paintGL Draw call.
@@ -117,6 +138,7 @@ void MainView::paintGL() {
 
   if (settings.modelLoaded) {
     meshRenderer.draw();
+    markerRenderer.draw();
   }
 }
 
@@ -229,6 +251,78 @@ void MainView::rotateArcballFromVirtualPos()
     oldVec = newVec;
 }
 
+
+/**
+ * @brief MainView::mouseSelect finds the vertex or edge that best fits the clicked position
+ * by projecting all vertices and edges onto a plane.
+ * @param clickPos Mouse event.
+ */
+void MainView::meshSelect(QPointF clickPos) {
+  const QMatrix4x4 mvp = settings.projectionMatrix * settings.modelViewMatrix;
+  const float w = float(width());
+  const float h = float(height());
+
+  // project every vertex to widget pixels once.
+  QVector<QPointF> screen(pickCoords.size());
+  QVector<bool> visible(pickCoords.size(), false); // initialized to false, vertices outside visible screen are not added.
+
+  for (int i = 0; i < pickCoords.size(); ++i) {
+    const QVector4D clip = mvp * QVector4D(pickCoords[i], 1.0f);
+    if (clip.w() <= 0.0f) continue;                    // behind the camera
+    const QVector3D ndc = clip.toVector3DAffine();
+    if (ndc.z() < -1.0f || ndc.z() > 1.0f) continue;   // outside near/far
+    screen[i] = QPointF((ndc.x() * 0.5f + 0.5f) * w,
+                        (1.0f - (ndc.y() * 0.5f + 0.5f)) * h);
+    visible[i] = true;
+  }
+
+  const float maxDist2 = clickDist * clickDist;
+  float bestDist2 = maxDist2;
+
+  if (settings.selectionMode == SelectionMode::Vertex) {
+    int best = -1;
+    for (int i = 0; i < screen.size(); ++i) {
+      if (!visible[i]) continue;
+      const QPointF d = screen[i] - clickPos;
+      const float dist2 = float(d.x() * d.x() + d.y() * d.y());
+      if (dist2 <= bestDist2) { bestDist2 = dist2; best = i; }
+    }
+
+    settings.selectedVertex = best;
+    settings.selectedEdge = -1;
+    markerRenderer.clearEdge();
+    if (best >= 0) markerRenderer.setVertex(pickCoords[best]);
+    else           markerRenderer.clearVertex();
+
+  } else {
+    int best = -1;
+    for (int e = 0; e < pickEdges.size(); ++e) {
+      const int a = pickEdges[e].first, b = pickEdges[e].second;
+      if (!visible[a] || !visible[b]) continue;
+
+      const QPointF ab = screen[b] - screen[a];
+      const double len2 = QPointF::dotProduct(ab, ab);
+      double t = 0.0;
+      if (len2 > 1e-9)
+        t = qBound(0.0, QPointF::dotProduct(clickPos - screen[a], ab) / len2, 1.0);
+      const QPointF d = clickPos - (screen[a] + t * ab);   // to the closest point on the segment
+      const float dist2 = float(d.x() * d.x() + d.y() * d.y());
+      if (dist2 <= bestDist2) { bestDist2 = dist2; best = e; }
+    }
+
+    settings.selectedEdge = best;
+    settings.selectedVertex = -1;
+    markerRenderer.clearVertex();
+    if (best >= 0)
+      markerRenderer.setEdge(pickCoords[pickEdges[best].first],
+                             pickCoords[pickEdges[best].second]);
+    else
+      markerRenderer.clearEdge();
+  }
+
+  update();
+}
+
 /**
  * @brief MainView::mousePressEvent Handles presses by the mouse. Currently does
  * nothing except setting focus.
@@ -259,12 +353,16 @@ void MainView::mousePressEvent(QMouseEvent* event) {
  * @param event Mouse event.
  */
 void MainView::mouseReleaseEvent(QMouseEvent* event) {
-    setFocus();
-    if (event->buttons() == Qt::LeftButton) {
-        dragging = false;
-        unsetCursor();
-        releaseMouse();
+  setFocus();
+  if (event->button() == Qt::LeftButton) {
+    dragging = false;
+    const QPointF diff = event->globalPosition() - lastPos;
+    if (diff.x() * diff.x() + diff.y() * diff.y() < clickDist * clickDist) {
+      meshSelect(event->position());   // widget-local pixels
     }
+    unsetCursor();
+    releaseMouse();
+  }
 }
 
 void MainView::focusOutEvent(QFocusEvent* event) {
