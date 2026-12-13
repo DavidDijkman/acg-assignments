@@ -31,6 +31,7 @@ Here we see the same torus, but with the isophotes fixed to the object rotation
 Here we see the same torus, with a different isophote frequency
 <img width="1853" height="1046" alt="Screenshot from 2026-12-08 16-26-06" src="https://github.com/user-attachments/assets/4c513f74-e15a-4d72-b353-c660487d6899" />
 Here we see a vertex selected
-
+<img width="1854" height="1051" alt="Screenshot from 2026-12-13 21-36-50" src="https://github.com/user-attachments/assets/4a0c0866-1f47-4328-89da-b619b4d623aa" />
 Here we see an edge selected
+<img width="1854" height="1051" alt="Screenshot from 2026-12-13 21-37-33" src="https://github.com/user-attachments/assets/d96e9ddb-47e1-435a-9d86-143a981bd919" />
 
