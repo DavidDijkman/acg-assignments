@@ -3,7 +3,9 @@
 For this assignment I finished the implementation for loop subdivision for triangular meshes.
 
 For this we were asked to implement the loop stencils for edge and vertex points.
-These also had to work for the boundaries for open meshes.
+These also had to work for the boundaries for open meshes. This is implemented on CPU, where in 
+a subdivision step a new mesh is created by constructing new vertices by interpolating the existing 
+geometry according to the aforementioned loop stencils.
 
 ## Isophotes
 
