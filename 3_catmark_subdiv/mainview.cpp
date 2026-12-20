@@ -1,5 +1,7 @@
 #include "mainview.h"
 
+#include "subdivision/catmullclarksubdivider.h"
+
 #include <math.h>
 
 #include <QLoggingCategory>
@@ -99,9 +101,30 @@ void MainView::updateMatrices() {
  * @param mesh The mesh used to update the buffer content with.
  */
 void MainView::updateBuffers(Mesh& mesh) {
-  mesh.extractAttributes();
+  QVector<Vertex>& verts = mesh.getVertices();
+  QVector<QVector3D> original;
+
+  if (settings.limitPositions) {
+    // Swap in the limit positions for the upload; the mesh keeps its control
+    // positions afterwards, so further subdivision is unaffected.
+    CatmullClarkSubdivider subdivider;
+    const QVector<QVector3D> limit = subdivider.limitProject(mesh);
+
+    original.resize(verts.size());
+    for (int i = 0; i < verts.size(); ++i) {
+      original[i] = verts[i].coords;
+      verts[i].coords = limit[i];
+    }
+  }
+
+  mesh.extractAttributes(); // normals are recomputed from whatever is in coords
   meshRenderer.updateBuffers(mesh);
   tessellationRenderer.updateBuffers(mesh);
+
+  if (settings.limitPositions) { // put the original coords back
+    for (int i = 0; i < verts.size(); ++i) verts[i].coords = original[i];
+  }
+
   update();
 }
 

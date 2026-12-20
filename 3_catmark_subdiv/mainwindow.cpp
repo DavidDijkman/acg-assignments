@@ -88,3 +88,19 @@ void MainWindow::on_HideMeshCheckBox_toggled(bool checked) {
   ui->MainDisplay->settings.uniformUpdateRequired = true;
   ui->MainDisplay->update();
 }
+
+
+void MainWindow::on_LimitPositionsCheckBox_toggled(bool checked) {
+  ui->MainDisplay->settings.limitPositions = checked;
+  ui->MainDisplay->settings.uniformUpdateRequired = true;
+  const int level = ui->SubdivSteps->value();
+  if (level >= 0 && level < meshes.size()) {
+    ui->MainDisplay->updateBuffers(meshes[level]);
+  }
+}
+
+void MainWindow::on_PatchTypeComboBox_currentIndexChanged(int index) {
+  ui->MainDisplay->settings.patchType = static_cast<PatchType>(index);
+  ui->MainDisplay->settings.uniformUpdateRequired = true;
+  ui->MainDisplay->update();
+}

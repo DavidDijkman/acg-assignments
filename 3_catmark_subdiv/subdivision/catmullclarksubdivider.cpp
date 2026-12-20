@@ -28,6 +28,42 @@ Mesh CatmullClarkSubdivider::subdivide(Mesh &mesh) const {
 }
 
 /**
+ * @brief CatmullClarkSubdivider::limitProject projects the vertices of the 
+ * provided mesh to the subdivision limit using the limit stencil.
+ * @param mesh The mesh to be projected
+ * @return the projected vertex positions, in the same order as in the given mesh
+ */
+QVector<QVector3D> CatmullClarkSubdivider::limitProject(Mesh& mesh) const {
+  QVector<Vertex>& verts = mesh.getVertices();
+  QVector<QVector3D> limit(verts.size());
+
+  for (int i = 0; i < verts.size(); ++i) {
+    const Vertex& v = verts[i];
+    if (v.valence < 1) { limit[i] = v.coords; continue; } // shouldn't happen, stranded vertex
+
+    if (v.isBoundaryVertex()) {
+      const QVector3D a = v.prevBoundaryHalfEdge()->origin->coords;
+      const QVector3D b = v.nextBoundaryHalfEdge()->next->origin->coords;
+      limit[i] = (4.0f * v.coords + a + b) / 6.0f;
+      continue;
+    }
+
+    QVector3D sum(0, 0, 0);
+    int n = 0;
+    HalfEdge* e = v.out;
+    do {
+      const QVector3D mid = edgePoint(*e);   // m_i
+      sum += mid + facePoint(*e->face);      // m_i + c_i
+      ++n;
+      e = e->twin->next;
+    } while (e != v.out);
+                          // from the paper by Loop et al. (2009)
+    limit[i] = (float(n - 3) * v.coords + 4.0f * sum / float(n)) / float(n + 5);
+  }
+
+  return limit;
+}
+/**
  * @brief CatmullClarkSubdivider::reserveSizes Resizes the vertex, half-edge and
  * face vectors. Aslo recalculates the edge count.
  * @param controlMesh The control mesh.

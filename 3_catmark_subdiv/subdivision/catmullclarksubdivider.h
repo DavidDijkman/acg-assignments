@@ -12,6 +12,8 @@ class CatmullClarkSubdivider : public Subdivider {
  public:
   CatmullClarkSubdivider();
   Mesh subdivide(Mesh& mesh) const override;
+  
+  QVector<QVector3D> limitProject(Mesh& mesh) const;
 
  private:
   void reserveSizes(Mesh& mesh, Mesh& newMesh) const;

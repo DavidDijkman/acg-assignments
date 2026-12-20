@@ -29,12 +29,16 @@ class MainWindow : public QMainWindow {
 
   void on_HideMeshCheckBox_toggled(bool checked);
 
+  void on_LimitPositionsCheckBox_toggled(bool checked);
+  void on_PatchTypeComboBox_currentIndexChanged(int index);
+
  private:
   void importOBJ(const QString &fileName);
 
   Ui::MainWindow *ui;
   Subdivider *subdivider;
   QVector<Mesh> meshes;
+  Mesh limitMesh;
 };
 
 #endif  // MAINWINDOW_H

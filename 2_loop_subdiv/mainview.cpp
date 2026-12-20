@@ -279,8 +279,8 @@ void MainView::meshSelect(QPointF clickPos) {
   const float maxDist2 = clickDist * clickDist;
   float bestDist2 = maxDist2;
 
-  if (settings.selectionMode == SelectionMode::Vertex) {
-    int best = -1;
+  if (settings.selectionMode == SelectionMode::Vertex) {  // for vertices we pick the vertex closest to the clicking point
+    int best = -1;  
     for (int i = 0; i < screen.size(); ++i) {
       if (!visible[i]) continue;
       const QPointF d = screen[i] - clickPos;
@@ -294,7 +294,7 @@ void MainView::meshSelect(QPointF clickPos) {
     if (best >= 0) markerRenderer.setVertex(pickCoords[best]);
     else           markerRenderer.clearVertex();
 
-  } else {
+  } else {  // for edges we choose the edge we clicked closest to (perpendicular distance)
     int best = -1;
     for (int e = 0; e < pickEdges.size(); ++e) {
       const int a = pickEdges[e].first, b = pickEdges[e].second;
