@@ -10,11 +10,13 @@ TessellationRenderer::TessellationRenderer() : meshIBOSize(0) {}
  * @brief TessellationRenderer::~TessellationRenderer Deconstructor.
  */
 TessellationRenderer::~TessellationRenderer() {
+  if (!gl) return;
   gl->glDeleteVertexArrays(1, &vao);
-
+  gl->glDeleteVertexArrays(1, &cubicVao);
   gl->glDeleteBuffers(1, &meshCoordsBO);
   gl->glDeleteBuffers(1, &meshNormalsBO);
   gl->glDeleteBuffers(1, &meshIndexBO);
+  gl->glDeleteBuffers(1, &cubicBO);
 }
 
 /**
@@ -22,11 +24,13 @@ TessellationRenderer::~TessellationRenderer() {
  * Tessellation.
  */
 void TessellationRenderer::initShaders() {
-  tessellationShader = constructTesselationShader("patch");
+  tessellationShader = constructtessellationShader("patch", "patch");
+  tessellationShaderCubic = constructtessellationShader("patch", "cubic");
+  currentShader = tessellationShader;
 }
 
 /**
- * @brief TessellationRenderer::constructTesselationShader Constructs a shader
+ * @brief TessellationRenderer::constructtessellationShader Constructs a shader
  * consisting of a vertex shader, tessellation control shader, tessellation
  * evaluation shader and a fragment shader. The shaders are assumed to follow
  * the naming convention: <name>.vert, <name.tesc>, <name.tese> and <name>.frag.
@@ -34,11 +38,11 @@ void TessellationRenderer::initShaders() {
  * @param name Name of the shader.
  * @return The constructed shader.
  */
-QOpenGLShaderProgram* TessellationRenderer::constructTesselationShader(
-    const QString& name) const {
+QOpenGLShaderProgram* TessellationRenderer::constructtessellationShader(
+    const QString& name, const QString& tessName) const {
   QString pathVert = ":/shaders/" + name + ".vert";
-  QString pathTesC = ":/shaders/" + name + ".tesc";
-  QString pathTesE = ":/shaders/" + name + ".tese";
+  QString pathTesC = ":/shaders/" + tessName + ".tesc";
+  QString pathTesE = ":/shaders/" + tessName + ".tese";
   QString pathFrag = ":/shaders/" + name + ".frag";
   QString pathShading = ":/shaders/shading.glsl";
 
@@ -76,6 +80,16 @@ void TessellationRenderer::initBuffers() {
   gl->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshIndexBO);
 
   gl->glBindVertexArray(0);
+
+  gl->glGenVertexArrays(1, &cubicVao);
+  gl->glBindVertexArray(cubicVao);
+
+  gl->glGenBuffers(1, &cubicBO);
+  gl->glBindBuffer(GL_ARRAY_BUFFER, cubicBO);
+  gl->glEnableVertexAttribArray(0);
+  gl->glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
+
+  gl->glBindVertexArray(0);
 }
 
 /**
@@ -102,6 +116,18 @@ void TessellationRenderer::updateBuffers(Mesh& currentMesh) {
                    meshIndices.data(), GL_DYNAMIC_DRAW);
 
   meshIBOSize = meshIndices.size();
+
+  QVector<QVector3D> patchCoords;
+  for (const Face& face : currentMesh.getFaces()) {
+    QVector3D p[16];
+    if (gatherRegularPatch(face, p)) for (int k = 0; k < 16; ++k) patchCoords.append(p[k]);
+  }
+
+  patchCount = patchCoords.size() / 16;
+
+  gl->glBindBuffer(GL_ARRAY_BUFFER, cubicBO);
+  gl->glBufferData(GL_ARRAY_BUFFER, sizeof(QVector3D) * patchCoords.size(),
+                 patchCoords.constData(), GL_DYNAMIC_DRAW);
 }
 
 /**
@@ -109,9 +135,9 @@ void TessellationRenderer::updateBuffers(Mesh& currentMesh) {
  * shader.
  */
 void TessellationRenderer::updateUniforms() {
-  uniModelViewMatrix = tessellationShader->uniformLocation("modelviewmatrix");
-  uniProjectionMatrix = tessellationShader->uniformLocation("projectionmatrix");
-  uniNormalMatrix = tessellationShader->uniformLocation("normalmatrix");
+  uniModelViewMatrix = currentShader->uniformLocation("modelviewmatrix");
+  uniProjectionMatrix = currentShader->uniformLocation("projectionmatrix");
+  uniNormalMatrix = currentShader->uniformLocation("normalmatrix");
 
   gl->glUniformMatrix4fv(uniModelViewMatrix, 1, false,
                          settings->modelViewMatrix.data());
@@ -119,24 +145,67 @@ void TessellationRenderer::updateUniforms() {
                          settings->projectionMatrix.data());
   gl->glUniformMatrix3fv(uniNormalMatrix, 1, false,
                          settings->normalMatrix.data());
+
+  if (settings->patchType != PatchType::Planar)
+      currentShader->setUniformValue(
+          "patchType", settings->patchType == PatchType::Bezier ? 1 : 0);
 }
 
 /**
  * @brief MeshRenderer::draw Draw call.
  */
 void TessellationRenderer::draw() {
-  tessellationShader->bind();
+  const bool planar = settings->patchType == PatchType::Planar;
+  currentShader = planar ? tessellationShader : tessellationShaderCubic;
+  currentShader->bind();
 
-  if (settings->uniformUpdateRequired) {
-    updateUniforms();
+  updateUniforms();
+
+  if (planar) {
+    gl->glBindVertexArray(vao);
+    gl->glPatchParameteri(GL_PATCH_VERTICES, 4);
+    gl->glDrawElements(GL_PATCHES, meshIBOSize, GL_UNSIGNED_INT, nullptr);
+  } else if (patchCount > 0) {
+    gl->glBindVertexArray(cubicVao);
+    gl->glPatchParameteri(GL_PATCH_VERTICES, 16);
+    gl->glDrawArrays(GL_PATCHES, 0, 16 * patchCount);
   }
 
-  gl->glBindVertexArray(vao);
-
-  gl->glPatchParameteri(GL_PATCH_VERTICES, 4);
-  gl->glDrawElements(GL_PATCHES, meshIBOSize, GL_UNSIGNED_INT, nullptr);
-
   gl->glBindVertexArray(0);
+  currentShader->release();
+}
 
-  tessellationShader->release();
+/**
+ * @brief TessellationRenderer::gatherRegularPatch collects vertices for a patch containing
+ * all 16 necessary vertices for a cubic patch.
+ * @param face is the face to be collected for
+ * @param out is where the output coords are going
+ * @returns true unless f is not a centre quad of a regular 3x3 patch.
+ */
+bool TessellationRenderer::gatherRegularPatch(const Face& face, QVector3D out[16]) {
+  if (face.valence != 4) return false;
+
+  const HalfEdge* h = face.side;
+  const int cIdx[4] = {5, 6, 10, 9};     // p11, p21, p22, p12
+  const int xIdx[4] = {1, 7, 14, 8};     // outer vertex at h->origin
+  const int yIdx[4] = {2, 11, 13, 4};    // outer vertex at the head of h
+  const int kIdx[4] = {0, 3, 15, 12};    // diagonal corner at h->origin
+
+  for (int k = 0; k < 4; ++k, h = h->next) {
+    const Vertex* q = h->origin;
+    if (q->valence != 4 || q->isBoundaryVertex()) return false;
+
+    const HalfEdge* t = h->twin;                          // edge neighbour
+    if (!t || t->face->valence != 4) return false;
+
+    const HalfEdge* g = t->next;                          // leaves q outwards
+    const HalfEdge* gt = g->twin;                         // diagonal neighbour
+    if (!gt || gt->face->valence != 4) return false;
+
+    out[cIdx[k]] = q->coords;
+    out[xIdx[k]] = g->next->origin->coords;
+    out[yIdx[k]] = t->prev->origin->coords;
+    out[kIdx[k]] = gt->prev->origin->coords;
+  }
+  return true;
 }

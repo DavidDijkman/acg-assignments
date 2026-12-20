@@ -6,6 +6,8 @@
         <file>shaders/patch.tese</file>
         <file>shaders/patch.vert</file>
         <file>shaders/patch.frag</file>
+        <file>shaders/cubic.tesc</file>
+        <file>shaders/cubic.tese</file>
         <file>shaders/shading.glsl</file>
     </qresource>
     <qresource prefix="/models">

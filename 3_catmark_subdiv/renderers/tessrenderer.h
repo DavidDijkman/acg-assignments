@@ -20,15 +20,23 @@ class TessellationRenderer : public Renderer {
   void draw();
 
  protected:
-  QOpenGLShaderProgram* constructTesselationShader(const QString& name) const;
+  QOpenGLShaderProgram* constructtessellationShader(const QString& name, const QString& tessName) const;
   void initShaders() override;
   void initBuffers() override;
 
+  bool gatherRegularPatch(const Face& face, QVector3D out[16]);
+
  private:
   GLuint vao;
+  GLuint cubicVao;
   GLuint meshCoordsBO, meshNormalsBO, meshIndexBO;
+  GLuint cubicBO;
   int meshIBOSize;
+  int patchCount;
+
   QOpenGLShaderProgram* tessellationShader;
+  QOpenGLShaderProgram* tessellationShaderCubic;
+  QOpenGLShaderProgram* currentShader;
 
   // Uniforms
   GLint uniModelViewMatrix, uniProjectionMatrix, uniNormalMatrix;
