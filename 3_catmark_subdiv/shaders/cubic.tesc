@@ -6,7 +6,7 @@ layout(location = 0) out vec3[] vertcoords_tc;
 
 uniform int patchType;   // 0 = B-spline, 1 = Bezier
 
-const float M[16] = float[16](1.0, 4.0, 1.0, 0.0,
+const float M[16] = float[16](1.0, 4.0, 1.0, 0.0,    // implements weights for vertices, edges, faces
                               0.0, 4.0, 2.0, 0.0,
                               0.0, 2.0, 4.0, 0.0,
                               0.0, 1.0, 4.0, 1.0);   // B-spline to Bezier, rows scaled by 1/6
@@ -20,7 +20,7 @@ void main() {
     for (int b = 0; b < 4; ++b)
       for (int a = 0; a < 4; ++a)
         p += M[i * 4 + a] * M[j * 4 + b] * vertcoords_vs[4 * b + a];
-    vertcoords_tc[gl_InvocationID] = p / 36.0;
+    vertcoords_tc[gl_InvocationID] = p / 36.0;  // normalize
   }
 
   if (gl_InvocationID == 0) {

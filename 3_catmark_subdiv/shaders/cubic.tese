@@ -13,16 +13,17 @@ uniform int patchType;
 void basis(float t, out vec4 b, out vec4 db) {
   float s = 1.0 - t;
   if (patchType == 0) {          // uniform cubic B-spline
-    b  = vec4(s*s*s,
+    b  = vec4(s*s*s,             // basis
               3.0*t*t*t - 6.0*t*t + 4.0,
               -3.0*t*t*t + 3.0*t*t + 3.0*t + 1.0,
               t*t*t) / 6.0;
-    db = vec4(-s*s,
+    db = vec4(-s*s,              // derivative
               3.0*t*t - 4.0*t,
               -3.0*t*t + 2.0*t + 1.0,
               t*t) / 2.0;
   } else {                       // Bernstein
-    b  = vec4(s*s*s, 3.0*t*s*s, 3.0*t*t*s, t*t*t);
+    b  = vec4(s*s*s, 3.0*t*s*s, 3.0*t*t*s, t*t*t);  // basis
+                                                    // derivative
     db = vec4(-3.0*s*s, 3.0*s*(1.0 - 3.0*t), 3.0*t*(2.0 - 3.0*t), 3.0*t*t);
   }
 }
@@ -33,7 +34,7 @@ void main() {
   basis(gl_TessCoord.y, bv, dbv);
 
   vec3 pos = vec3(0.0), dPu = vec3(0.0), dPv = vec3(0.0);
-  for (int j = 0; j < 4; ++j) {
+  for (int j = 0; j < 4; ++j) { // tensor product
     for (int i = 0; i < 4; ++i) {
       vec3 p = vertcoords_tc[4 * j + i];
       pos += bu[i] * bv[j] * p;
@@ -42,7 +43,7 @@ void main() {
     }
   }
 
-  vec3 n = normalize(cross(dPu, dPv));
+  vec3 n = normalize(cross(dPu, dPv)); // analytical normal
   gl_Position = projectionmatrix * modelviewmatrix * vec4(pos, 1.0);
   vertcoords_te = vec3(modelviewmatrix * vec4(pos, 1.0));
   vertnormals_te = normalize(normalmatrix * n);
